@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FHE Swap SDK Browser Demo</title>
+    <style>
+        body { font-family: Arial, sans-serif; max-width: 600px; margin: 50px auto; padding: 20px; }
+        .form-group { margin-bottom: 15px; }
+        label { display: block; margin-bottom: 5px; font-weight: bold; }
+        input, select { width: 100%; padding: 8px; margin-bottom: 10px; border: 1px solid #ddd; }
+        button { background: #007cba; color: white; padding: 10px 20px; border: none; cursor: pointer; }
+        button:disabled { background: #ccc; cursor: not-allowed; }
+        .result { margin-top: 20px; padding: 15px; border: 1px solid #ddd; border-radius: 5px; }
+    </style>
+</head>
+<body>
+    <h1>FHE Swap SDK Browser Demo</h1>
+    
+    <div class="form-group">
+        <label>Direction:</label>
+        <select id="direction">
+            <option value="0">SOL → XMR</option>
+            <option value="1">XMR → SOL</option>
+        </select>
+    </div>
+
+    <div class="form-group">
+        <label>SOL Amount:</label>
+        <input type="number" id="amount" placeholder="e.g., 0.1" step="0.001" min="0.001">
+    </div>
+
+    <div class="form-group">
+        <label>Monero Address:</label>
+        <input type="text" id="xmrAddress" placeholder="Monero address (95 chars)">
+    </div>
+
+    <button id="createBtn" onclick="createSwap()" disabled>Create Swap</button>
+    <button id="genKeysBtn" onclick="generateKeys()">Generate Keys</button>
+
+    <div id="results" class="result" style="display: none;">
+        <h3>Results</h3>
+        <div id="output"></div>
+    </div>
+
+    <script type="module">
+        // Import the SDK
+        // This would normally be: import { FheSwap } from 'https://your-cdn.com/sdk.js'
+        
+        let isInitialized = false;
+
+        async function initialize() {
+            try {
+                console.log('Initializing FHE Swap SDK...');
+                await FheSwap.initialize();
+                isInitialized = true;
+                document.getElementById('createBtn').disabled = false;
+                console.log('SDK initialized successfully');
+            } catch (error) {
+                console.error('Failed to initialize:', error);
+                document.getElementById('output').innerHTML = `
+                    <p style="color: red;">Initialization failed: ${error.message}</p>
+                `;
+            }
+        }
+
+        window.createSwap = async function() {
+            if (!isInitialized) {
+                await initialize();
+            }
+
+            const direction = parseInt(document.getElementById('direction').value);
+            const amount = parseFloat(document.getElementById('amount').value);
+            const xmrAddress = document.getElementById('xmrAddress').value;
+
+            if (!amount || amount <= 0) {
+                alert('Please enter a valid amount');
+                return;
+            }
+
+            if (!xmrAddress || xmrAddress.length !== 95) {
+                alert('Please enter a valid 95-character Monero address');
+                return;
+            }
+
+            try {
+                console.log('Creating swap configuration...');
+                const ciphertext = await FheSwap.encrypt(true);
+                
+                const swapData = {
+                    direction,
+                    solAmount: amount,
+                    xmrAddress,
+                    ciphertextSize: ciphertext.length,
+                    created: new Date().toISOString()
+                };
+
+                document.getElementById('results').style.display = 'block';
+                document.getElementById('output').innerHTML = `
+                    <p><strong>Direction:</strong> ${direction === 0 ? 'SOL → XMR' : 'XMR → SOL'}</p>
+                    <p><strong>SOL Amount:</strong> ${amount} SOL</p>
+                    <p><strong>Monero Address:</strong> ${xmrAddress}</p>
+                    <p><strong>Ciphertext Size:</strong> ${ciphertext.length} bytes</p>
+                    <p><strong>Status:</strong> Ready for on-chain submission</p>
+                    <p><em>Note: This is a demo. In production, you would send the transaction to Solana.</em></p>
+                `;
+
+                console.log('Swap created:', swapData);
+                
+            } catch (error) {
+                console.error('Error creating swap:', error);
+                document.getElementById('output').innerHTML = `
+                    <p style="color: red;">Error creating swap: ${error.message}</p>
+                `;
+            }
+        };
+
+        window.generateKeys = async function() {
+            if (!isInitialized) {
+                await initialize();
+            }
+
+            try {
+                const keys = await FheSwap.generateKeys();
+                
+                document.getElementById('results').style.display = 'block';
+                document.getElementById('output').innerHTML = `
+                    <h4>Generated FHE Keys</h4>
+                    <p><strong>Public Key:</strong> ${Array.from(keys.publicKey).slice(0, 16).join(',')}...</p>
+                    <p><strong>Private Key:</strong> ${Array.from(keys.privateKey).slice(0, 16).join(',')}...</p>
+                    <p><em>Note: Private key displays are truncated for security.</em></p>
+                `;
+
+                console.log('Keys generated:', {
+                    publicKey: Array.from(keys.publicKey),
+                    privateKey: Array.from(keys.privateKey)
+                });
+
+            } catch (error) {
+                console.error('Error generating keys:', error);
+                document.getElementById('output').innerHTML = `
+                    <p style="color: red;">Error generating keys: ${error.message}</p>
+                `;
+            }
+        };
+
+        // Auto-initialize on load
+        document.addEventListener('DOMContentLoaded', initialize);
+    </script>
+</body>
+</html>

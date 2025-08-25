@@ -1,0 +1,25 @@
+[package]
+name = "guardian"
+version = "0.1.0"
+edition = "2021"
+
+[[bin]]
+name = "guardian"
+path = "src/main.rs"
+
+[dependencies]
+tokio = { workspace = true }
+reqwest = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+clap = { workspace = true }
+anyhow = { workspace = true }
+hex = { workspace = true }
+base64 = { workspace = true }
+solana-client = "1.16"
+solana-sdk = "1.16"
+solana-transaction-status = "1.16"
+solana-account-decoder = "1.16"
+anchor-client = "0.29"
+fhe-swap = { path = "../solana-program" }
+env_logger = "0.10"
